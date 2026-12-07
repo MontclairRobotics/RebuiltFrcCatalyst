@@ -32,6 +32,9 @@ public class Intake {
     .pid(PivotConstants.kP, PivotConstants.kI, PivotConstants.kD)
     .currentLimit(PivotConstants.SUPPLY_CURRENT_LIMIT)
     .motionMagic(PivotConstants.MOTION_MAGIC_CRUISE_VELOCITY.in(RotationsPerSecond), PivotConstants.MOTION_MAGIC_ACCELERATION.in(RotationsPerSecondPerSecond), PivotConstants.MOTION_MAGIC_JERK)
+    .position("MIN",PivotConstants.MIN_ANGLE.in(Degrees))
+    .position("JIGGLE", PivotConstants.JIGGLE_ANGLE.in(Degrees))
+    .position("STOW", PivotConstants.STOW_ANGLE.in(Degrees))
     .build()
     );
 
@@ -57,7 +60,21 @@ public class Intake {
     }
 
     public RotationalMechanism getPivot(){
-        return pivot;
+    
+    public Command stopCommand() {
+
+        return Commands.parallel(
+            rollers.runAtSpeed(0),
+            pivot.goTo("MIN")
+        );
     }
+
+    public Command stowCommand() {
+        return Commands.parallel(
+            pivot.goTo("STOW"),
+            rollers.runAtSpeed(0)
+        );
+    }
+    
 
 }
