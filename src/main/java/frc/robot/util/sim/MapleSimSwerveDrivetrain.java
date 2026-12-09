@@ -75,6 +75,7 @@ public class MapleSimSwerveDrivetrain {
 	 *     SwerveDrivetrain#getModules()}
 	 * @param moduleConstants the constants for the swerve modules
 	 */
+
 	public MapleSimSwerveDrivetrain(
 		Time simPeriod,
 		Mass robotMassWithBumpers,
@@ -86,8 +87,7 @@ public class MapleSimSwerveDrivetrain {
 		Translation2d[] moduleLocations,
 		Pigeon2 pigeon,
 		SwerveModule<TalonFX, TalonFX, CANcoder>[] modules,
-		SwerveModuleConstants<TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration>...
-			moduleConstants) {
+		SwerveModuleConstants<TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration>...moduleConstants) {
 		this.pigeonSim = pigeon.getSimState();
 		simModules = new SimSwerveModule[moduleConstants.length];
 		DriveTrainSimulationConfig simulationConfig =

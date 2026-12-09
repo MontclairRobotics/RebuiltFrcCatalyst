@@ -62,7 +62,7 @@ public class Intake {
     public RotationalMechanism getPivot(){
         return pivot;
     }
-    
+
     public Command stopCommand() {
 
         return Commands.parallel(
@@ -77,6 +77,6 @@ public class Intake {
             rollers.runAtSpeed(0)
         );
     }
-    
+
 
 }

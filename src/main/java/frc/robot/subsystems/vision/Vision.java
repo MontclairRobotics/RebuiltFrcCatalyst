@@ -221,8 +221,8 @@ public class Vision extends SubsystemBase {
 
 				// Calculate standard deviations
 				double d = observation.averageTagDistance();
-				double stdDevFactor = 
-					((d * d) / observation.tagCount()) * 
+				double stdDevFactor =
+					((d * d) / observation.tagCount()) *
 					(1 + Math.abs(
 						RadiansPerSecond.of(RobotContainer.drivetrain.getChassisSpeeds().omegaRadiansPerSecond).in(RotationsPerSecond)));
 

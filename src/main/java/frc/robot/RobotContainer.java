@@ -4,41 +4,34 @@
 
 package frc.robot;
 
-import static edu.wpi.first.units.Units.Inches;
+import static edu.wpi.first.units.Units.KilogramSquareMeters;
+import static edu.wpi.first.units.Units.Meters;
 import static edu.wpi.first.units.Units.MetersPerSecond;
-import static edu.wpi.first.units.Units.RotationsPerSecond;
-import static edu.wpi.first.units.Units.Seconds;
+import static edu.wpi.first.units.Units.Volts;
 
 import org.ironmaple.simulation.SimulatedArena;
+import org.ironmaple.simulation.drivesims.COTS;
 import org.ironmaple.simulation.drivesims.SwerveDriveSimulation;
 import org.ironmaple.simulation.drivesims.configs.DriveTrainSimulationConfig;
+import org.ironmaple.simulation.drivesims.configs.SwerveModuleSimulationConfig;
 
-import com.ctre.phoenix6.swerve.SimSwerveDrivetrain;
 
 import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.system.plant.DCMotor;
-import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj2.command.button.CommandPS5Controller;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
 import frc.lib.catalyst.sim.SimDashboard;
 import frc.lib.catalyst.subsystems.swerve.SwerveSubsystem;
 import frc.lib.catalyst.util.SimGamePieces;
-import frc.robot.commands.WheelRadiusCharacterization;
-import frc.robot.commands.WheelRadiusCharacterization.Direction;
-import frc.robot.constants.Constants;
 import frc.robot.constants.DriveConstants;
 import frc.robot.subsystems.Intake;
 import frc.robot.subsystems.ShooterCoordinator;
-import frc.robot.subsystems.drivetrain.CommandSwerveDrivetrain;
 import frc.robot.subsystems.shooter.Shooter;
-import frc.robot.util.FieldConstants;
-import frc.robot.util.PoseUtils;
-import frc.robot.util.Telemetry;
 import frc.robot.util.TunerConstants;
-import frc.robot.util.sim.MapleSimSwerveDrivetrain;
 import static frc.robot.constants.Constants.BUMPER_WIDTH;
 import static frc.robot.constants.Constants.ROBOT_MASS;
+
 
 public class RobotContainer {
 	// Controllers
@@ -59,14 +52,31 @@ public class RobotContainer {
 	private final SimGamePieces fuel = new SimGamePieces("Fuel");
 
 	SwerveDriveSimulation simSwerve = new SwerveDriveSimulation(
-		new DriveTrainSimulationConfig(
-			ROBOT_MASS, 
-			BUMPER_WIDTH, 
-			BUMPER_WIDTH, 
-			BUMPER_WIDTH, 
-			BUMPER_WIDTH,
-			null,
-			null), 
+		DriveTrainSimulationConfig.Default()
+			.withRobotMass(ROBOT_MASS)
+			.withBumperSize(BUMPER_WIDTH, BUMPER_WIDTH)
+			.withGyro(COTS.ofPigeon2())
+			.withCustomModuleTranslations(
+				new Translation2d[]{
+					new Translation2d(TunerConstants.FrontLeft.LocationX, TunerConstants.FrontLeft.LocationY),
+					new Translation2d(TunerConstants.FrontRight.LocationX, TunerConstants.FrontRight.LocationY),
+					new Translation2d(TunerConstants.BackLeft.LocationX, TunerConstants.BackLeft.LocationY),
+					new Translation2d(TunerConstants.BackRight.LocationX, TunerConstants.BackRight.LocationY)
+				}
+			)
+			.withSwerveModule(
+				new SwerveModuleSimulationConfig(
+					DCMotor.getKrakenX60Foc(1),
+					DCMotor.getKrakenX60Foc(1),
+					TunerConstants.FrontLeft.DriveMotorGearRatio,
+					TunerConstants.FrontLeft.DriveMotorGearRatio,
+					Volts.of(TunerConstants.FrontLeft.DriveFrictionVoltage),
+					Volts.of(TunerConstants.FrontLeft.SteerFrictionVoltage),
+					Meters.of(TunerConstants.FrontLeft.WheelRadius),
+					KilogramSquareMeters.of(TunerConstants.FrontLeft.SteerInertia),
+					1.2 //wheel COF
+				)
+			),
 		new Pose2d()
 	);
 
@@ -112,23 +122,21 @@ public class RobotContainer {
 			() -> shouldShootAuto
 		);
 
-		if(!RobotBase.isReal()){
-			dash
-				.add(shooter.getFlywheel())
-				.add(shooter.getIndexer())
-				.add(shooter.getSerializer())
-				.add(shooter.getTurret())
-				.add(shooter.getHood())
-				.button("Shoot command", () -> Shooter.shoot(() -> shooterCoordinator.getCurrentGoal()))
-				.button("Spin flywheel", () -> shooter.getFlywheel().spinUp(5));
+		dash
+			.add(shooter.getFlywheel())
+			.add(shooter.getIndexer())
+			.add(shooter.getSerializer())
+			.add(shooter.getTurret())
+			.add(shooter.getHood())
+			.button("Shoot command", () -> Shooter.shoot(() -> shooterCoordinator.getCurrentGoal()))
+			.button("Spin flywheel", () -> shooter.getFlywheel().spinUp(5));
 
-			dash
-				.add(intake.getRollers())
-        .button("Intake", () -> intake.intakeCommand())
-				.add(intake.getPivot());
+		dash
+			.add(intake.getRollers())
+			.button("Intake", () -> intake.intakeCommand())
+			.add(intake.getPivot());
 
-			dash.start();
-		}
+		dash.start();
 
 		configureBindings();
 	}
