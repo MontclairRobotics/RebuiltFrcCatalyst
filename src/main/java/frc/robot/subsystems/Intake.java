@@ -60,6 +60,8 @@ public class Intake {
     }
 
     public RotationalMechanism getPivot(){
+        return pivot;
+    }
     
     public Command stopCommand() {
 
