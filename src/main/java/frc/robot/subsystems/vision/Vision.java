@@ -7,6 +7,7 @@ package frc.robot.subsystems.vision;
 // at the root directory of this project.
 
 import static edu.wpi.first.units.Units.DegreesPerSecond;
+import static edu.wpi.first.units.Units.RadiansPerSecond;
 import static edu.wpi.first.units.Units.RotationsPerSecond;
 import static frc.robot.subsystems.vision.VisionConstants.*;
 
@@ -161,11 +162,11 @@ public class Vision extends SubsystemBase {
 					|| Math.abs(
 						observation.pose().getRotation().toRotation2d()
 						.minus(
-							PoseUtils.wrapRotation(RobotContainer.drivetrain.getRobotPose().getRotation())
+							PoseUtils.wrapRotation(RobotContainer.drivetrain.getPose().getRotation())
 						).getDegrees()) > 30
 
 					// max angular rate
-					|| RobotContainer.drivetrain.getAngularSpeed().in(DegreesPerSecond) > 360
+					|| (Math.abs(RadiansPerSecond.of(RobotContainer.drivetrain.getChassisSpeeds().omegaRadiansPerSecond).in(DegreesPerSecond)) > 360)
 
 					// max tag distance
 					|| observation.averageTagDistance() > 5.5;
@@ -213,14 +214,17 @@ public class Vision extends SubsystemBase {
 				if(isMT1
 					&& observation.tagCount() >= 2
 					&& observation.ambiguity() < maxAmbiguity/2
-					&& RobotContainer.drivetrain.getAngularSpeed().in(DegreesPerSecond) < 45
+					&& Math.abs(RadiansPerSecond.of(RobotContainer.drivetrain.getChassisSpeeds().omegaRadiansPerSecond).in(DegreesPerSecond)) < 45
 				) {
 					gyroSeed = observation.pose().toPose2d().getRotation();
 				}
 
 				// Calculate standard deviations
 				double d = observation.averageTagDistance();
-				double stdDevFactor = ((d * d) / observation.tagCount()) * (1 + RobotContainer.drivetrain.getAngularSpeed().in(RotationsPerSecond));
+				double stdDevFactor = 
+					((d * d) / observation.tagCount()) * 
+					(1 + Math.abs(
+						RadiansPerSecond.of(RobotContainer.drivetrain.getChassisSpeeds().omegaRadiansPerSecond).in(RotationsPerSecond)));
 
 				double linearStdDev = linearStdDevFloor + Math.abs(linearStdDevBaseline * stdDevFactor);
 				double angularStdDev = angularStdDevFloor + angularStdDevBaseline * stdDevFactor;
@@ -240,7 +244,7 @@ public class Vision extends SubsystemBase {
                     Logger.recordOutput("Vision/Camera" + cameraIndex + "/PoseEstimateYaw",
                         observation.pose().toPose2d().getRotation().getDegrees());
                     Logger.recordOutput("Vision/Camera" + cameraIndex + "/CurrentGyroYaw",
-                        RobotContainer.drivetrain.getRobotPose().getRotation().getDegrees());
+                        RobotContainer.drivetrain.getPose().getRotation().getDegrees());
                 }
 
 				Logger.recordOutput("Vision/linearStdDev", linearStdDev);

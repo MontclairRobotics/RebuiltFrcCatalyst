@@ -72,7 +72,7 @@ import frc.robot.util.sim.MapleSimSwerveDrivetrain;
 
 public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Subsystem {
 
-	private static final double kSimLoopPeriod = 0.002; // 2 ms
+	public static final double kSimLoopPeriod = 0.002; // 2 ms
 	private Notifier m_simNotifier = null;
 
 	/* Blue alliance sees forward as 0 degrees (toward red alliance wall) */

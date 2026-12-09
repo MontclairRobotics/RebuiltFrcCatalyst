@@ -1,13 +1,17 @@
 package frc.robot;
 
+import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.units.measure.Distance;
 import static edu.wpi.first.units.Units.Meters;
+import static edu.wpi.first.units.Units.MetersPerSecond;
 
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.constants.Constants;
+import frc.robot.constants.DriveConstants;
 import frc.robot.constants.HoodConstants;
+import frc.robot.subsystems.drivetrain.CommandSwerveDrivetrain;
 import frc.robot.util.AllianceManager;
 import frc.robot.util.FieldConstants;
 import frc.robot.util.FieldConstants.LeftTrench;
@@ -34,8 +38,9 @@ public class Superstructure extends SubsystemBase {
 	public void periodic() {
 
 		Translation2d turretPos = RobotContainer.shooter.getTurretFieldRelativePosition();
-		Pose2d robotPose = RobotContainer.drivetrain.getRobotPose();
-		double velocityInput = RobotContainer.drivetrain.getForwardVelocityFromController();
+		Pose2d robotPose = RobotContainer.drivetrain.getPose();
+		double yInput = -MathUtil.applyDeadband(RobotContainer.driverController.getLeftY(), 0.1);
+		double velocityInput =  MathUtil.copyDirectionPow(yInput, DriveConstants.JOYSTICK_INPUT_GAIN) * DriveConstants.MAX_SPEED.in(MetersPerSecond);
 
 		inScoringZone = computeInScoringZone(turretPos);
 		inLeftFerryZone = computeInLeftFerryZone(turretPos);
@@ -46,7 +51,7 @@ public class Superstructure extends SubsystemBase {
 		// Trench danger zone update
 		logCounter++;
 		if(logCounter % loopsPerLog == 0 && inTrenchZone && movingIntoObstacle(robotPose, velocityInput)) {
-			double fieldRelativeXVelocity = RobotContainer.drivetrain.getFieldRelativeVelocity().getX();
+			double fieldRelativeXVelocity = RobotContainer.drivetrain.getFieldRelativeSpeeds().vxMetersPerSecond;
 			updateTrenchZonesVeloBased(fieldRelativeXVelocity);
 			hasRecentlyResetTrenchZones = false;
 		} else {

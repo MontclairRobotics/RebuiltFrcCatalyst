@@ -54,7 +54,7 @@ public class Aiming {
 			.build();
 
 		Supplier<AimingSolver.Solution> sol =
-			() -> solver.solve(RobotContainer.drivetrain.getRobotPose(), RobotContainer.drivetrain.getFieldRelativeSpeeds());
+			() -> solver.solve(RobotContainer.drivetrain.getPose(), RobotContainer.drivetrain.getFieldRelativeSpeeds());
 
 		return sol;
 	}
@@ -65,8 +65,8 @@ public class Aiming {
 		return Commands.parallel(
 			turret.track(
 				sol,
-				() -> RobotContainer.drivetrain.getWrappedHeading().getDegrees(),
-				() -> Math.toDegrees(RobotContainer.drivetrain.getState().Speeds.omegaRadiansPerSecond)
+				() -> RobotContainer.drivetrain.getHeading().getDegrees(),
+				() -> Math.toDegrees(RobotContainer.drivetrain.getChassisSpeeds().omegaRadiansPerSecond)
 			),
 
 			flywheel.track(() -> sol.get().shooterRpm() / 60.0),

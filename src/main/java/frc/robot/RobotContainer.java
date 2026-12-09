@@ -7,16 +7,23 @@ package frc.robot;
 import static edu.wpi.first.units.Units.Inches;
 import static edu.wpi.first.units.Units.MetersPerSecond;
 import static edu.wpi.first.units.Units.RotationsPerSecond;
+import static edu.wpi.first.units.Units.Seconds;
 
 import org.ironmaple.simulation.SimulatedArena;
 import org.ironmaple.simulation.drivesims.SwerveDriveSimulation;
+import org.ironmaple.simulation.drivesims.configs.DriveTrainSimulationConfig;
 
+import com.ctre.phoenix6.swerve.SimSwerveDrivetrain;
+
+import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.math.system.plant.DCMotor;
 import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj2.command.button.CommandPS5Controller;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
 import frc.lib.catalyst.sim.SimDashboard;
-import frc.robot.commands.JoystickDriveCommand;
+import frc.lib.catalyst.subsystems.swerve.SwerveSubsystem;
+import frc.lib.catalyst.util.SimGamePieces;
 import frc.robot.commands.WheelRadiusCharacterization;
 import frc.robot.commands.WheelRadiusCharacterization.Direction;
 import frc.robot.constants.Constants;
@@ -25,10 +32,13 @@ import frc.robot.subsystems.Intake;
 import frc.robot.subsystems.ShooterCoordinator;
 import frc.robot.subsystems.drivetrain.CommandSwerveDrivetrain;
 import frc.robot.subsystems.shooter.Shooter;
+import frc.robot.util.FieldConstants;
 import frc.robot.util.PoseUtils;
 import frc.robot.util.Telemetry;
 import frc.robot.util.TunerConstants;
-import frc.robot.util.sim.FuelSim;
+import frc.robot.util.sim.MapleSimSwerveDrivetrain;
+import static frc.robot.constants.Constants.BUMPER_WIDTH;
+import static frc.robot.constants.Constants.ROBOT_MASS;
 
 public class RobotContainer {
 	// Controllers
@@ -40,16 +50,25 @@ public class RobotContainer {
 	public static Trigger operatorWantsToTrackFerryPointTrigger = operatorController.triangle();
 	public static boolean shouldShootAuto = false;
 
-	public static CommandSwerveDrivetrain drivetrain;
+	public static SwerveSubsystem drivetrain;
 	public static Intake intake;
 	public static Shooter shooter;
 
 	public static ShooterCoordinator shooterCoordinator;
 
-	private SwerveDriveSimulation driveSimulation;
-	//private SimGamePieces fuel;
-	private final Telemetry logger = new Telemetry(DriveConstants.MAX_SPEED.in(MetersPerSecond));
-	public static FuelSim fuelSim = new FuelSim("fuel");
+	private final SimGamePieces fuel = new SimGamePieces("Fuel");
+
+	SwerveDriveSimulation simSwerve = new SwerveDriveSimulation(
+		new DriveTrainSimulationConfig(
+			ROBOT_MASS, 
+			BUMPER_WIDTH, 
+			BUMPER_WIDTH, 
+			BUMPER_WIDTH, 
+			BUMPER_WIDTH,
+			null,
+			null), 
+		new Pose2d()
+	);
 
 	public static boolean VISION_DEBUG = true;
 	public static boolean TURRET_DEBUG = false;
@@ -70,11 +89,18 @@ public class RobotContainer {
 	public static Trigger xModeTrigger = driverController.R1();
 	public static Trigger turboTrigger = driverController.L2();
 
-	final SimDashboard dash = new SimDashboard();
+	final SimDashboard dash = new SimDashboard(5805);
 
 	public RobotContainer(){
+		drivetrain = new SwerveSubsystem(
+			TunerConstants.createDrivetrain(),
+			DriveConstants.MAX_SPEED.in(MetersPerSecond),
+			SwerveSubsystem.PathPlannerConfig.builder()
+					.translationPID(DriveConstants.TRENCH_TRANSLATION_kP, DriveConstants.TRENCH_TRANSLATION_kI, DriveConstants.TRENCH_TRANSLATION_kD)
+					.rotationPID(DriveConstants.ROTATION_kP, DriveConstants.ROTATION_kI, DriveConstants.ROTATION_kP)
+					.build()
+		);
 
-		drivetrain = TunerConstants.createDrivetrain();
 		intake = new Intake();
 
 		shooter = new Shooter();
@@ -87,73 +113,50 @@ public class RobotContainer {
 		);
 
 		if(!RobotBase.isReal()){
-			dash.add(shooter.getFlywheel());
-			dash.add(shooter.getIndexer());
-			dash.add(shooter.getSerializer());
-			dash.add(shooter.getTurret());
-			dash.add(shooter.getHood());
+			dash
+				.add(shooter.getFlywheel())
+				.add(shooter.getIndexer())
+				.add(shooter.getSerializer())
+				.add(shooter.getTurret())
+				.add(shooter.getHood())
+				.button("Shoot command", () -> Shooter.shoot(() -> shooterCoordinator.getCurrentGoal()))
+				.button("Spin flywheel", () -> shooter.getFlywheel().spinUp(5));
 
-			dash.add(intake.getRollers());
-			dash.add(intake.getPivot());
+			dash
+				.add(intake.getRollers())
+        .button("Intake", () -> intake.intakeCommand())
+				.add(intake.getPivot());
 
 			dash.start();
-
-			driveSimulation = drivetrain.mapleSimSwerveDrivetrain.mapleSimDrive;
-			//fuel = new SimGamePieces("Fuel");
-			fuelSim.enableAirResistance();
-			fuelSim.start();
-
-			fuelSim.registerRobot(
-				Constants.BUMPER_WIDTH,
-				Constants.BUMPER_WIDTH,
-				Inches.of(6),
-				() -> drivetrain.getRobotPose(),
-				() -> drivetrain.getFieldRelativeSpeeds()
-			);
-
-			fuelSim.spawnStartingFuel();
 		}
 
 		configureBindings();
-
-    drivetrain.registerTelemetry(logger::telemeterize);
-	}
-
-	public void update(){
-		dash.update();
 	}
 
 	public void simulationPeriodic(){
 		SimulatedArena.getInstance().simulationPeriodic();
 
+	  drivetrain.setSimPose(simSwerve.getSimulatedDriveTrainPose());
+
+		dash.update();
+
     // 3. Stream game pieces for AdvantageScope.
-    //fuel.clear();
-    //for (var piece : SimulatedArena.getInstance().getGamePiecesByType("Fuel")) {
-    //    fuel.set(piece, piece.getPose3d());
-    //}
-    //fuel.publish();   // -> /Catalyst/Sim/Fu
+    fuel.clear();
+    for (var piece : SimulatedArena.getInstance().getGamePiecesByType("Fuel")) {
+        fuel.set(piece, piece.getPose3d());
+    }
+    fuel.publish();   // -> /Catalyst/Sim/Fu
 	}
 
 	private void configureBindings(){
-		driverController.povRight().whileTrue(new WheelRadiusCharacterization(Direction.CLOCKWISE, drivetrain));
-		driverController.povLeft().whileTrue(new WheelRadiusCharacterization(Direction.COUNTER_CLOCKWISE, drivetrain));
-
-		drivetrain.setDefaultCommand(new JoystickDriveCommand());
-		//driverController.touchpad().onTrue(drivetrain.zeroGyroCommand());
-		//driverController.PS().onTrue(drivetrain.resetPoseCommand(new Pose2d(3.6, 4.035, new Rotation2d())));
-
-		precisionTrigger
-			.onTrue(drivetrain.setMaxSpeedsCommand(MetersPerSecond.of(1.25), RotationsPerSecond.of(0.25)))
-			.onFalse(drivetrain.setMaxSpeedsCommand(TunerConstants.kSpeedAt12Volts, RotationsPerSecond.of(1.624)));
-
-		driverController.triangle()
-			.onTrue(drivetrain.alignToAngleFieldRelativeCommand(PoseUtils.flipRotAlliance(Rotation2d.fromDegrees(0)), false));
-		driverController.square()
-			.onTrue(drivetrain.alignToAngleFieldRelativeCommand(PoseUtils.flipRotAlliance(Rotation2d.fromDegrees(90)), false));
-		driverController.cross()
-			.onTrue(drivetrain.alignToAngleFieldRelativeCommand(PoseUtils.flipRotAlliance(Rotation2d.fromDegrees(180)), false));
-		driverController.circle()
-			.onTrue(drivetrain.alignToAngleFieldRelativeCommand(PoseUtils.flipRotAlliance(Rotation2d.fromDegrees(-90)), false));
-
+		drivetrain.setSkewCorrectionEnabled(true);
+		drivetrain.enableSlewRateLimiting(2.0, 5.0); // translation m/s per second, rotation rad/s per second
+		drivetrain.setSnapToAngles(new double[]{0.0, 90.0, 180.0, 270.0}, 5.0);
+		drivetrain.setDefaultCommand(drivetrain.advancedDrive(
+				() -> -	driverController.getLeftY(),
+				() -> -driverController.getLeftX(),
+				() -> -driverController.getRightX(),
+				0.05
+		));
 	}
 }

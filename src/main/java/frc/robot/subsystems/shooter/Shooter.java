@@ -117,8 +117,8 @@ public class Shooter {
     return Commands.parallel(
       turret.track(
         sol,
-        () -> RobotContainer.drivetrain.getWrappedHeading().getDegrees(),
-        () -> Math.toDegrees(RobotContainer.drivetrain.getState().Speeds.omegaRadiansPerSecond)
+        () -> RobotContainer.drivetrain.getHeading().getDegrees(),
+        () -> Math.toDegrees(RobotContainer.drivetrain.getChassisSpeeds().omegaRadiansPerSecond)
       ),
 
       flywheel.track(() -> sol.get().shooterRpm() / 60.0),
@@ -157,8 +157,8 @@ public class Shooter {
       if(goal.intent().isToUseTurretAngle()) {
         turret.track(
           sol,
-          () -> RobotContainer.drivetrain.getWrappedHeading().getDegrees(),
-          () -> Math.toDegrees(RobotContainer.drivetrain.getState().Speeds.omegaRadiansPerSecond)
+          () -> RobotContainer.drivetrain.getHeading().getDegrees(),
+          () -> Math.toDegrees(RobotContainer.drivetrain.getChassisSpeeds().omegaRadiansPerSecond)
         );
       }
       else {
@@ -191,7 +191,7 @@ public class Shooter {
   }
 
 	public Translation2d getTurretFieldRelativePosition() {
-		Pose2d robotPose = RobotContainer.drivetrain.getRobotPose();
+		Pose2d robotPose = RobotContainer.drivetrain.getPose();
 		Rotation2d robotHeading = robotPose.getRotation();
 		Translation2d fieldRelativeOffset = TurretConstants.TURRET_OFFSET.rotateBy(robotHeading);
 		return robotPose.getTranslation().plus(fieldRelativeOffset);
