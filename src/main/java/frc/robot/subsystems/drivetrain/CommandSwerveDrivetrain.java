@@ -5,7 +5,6 @@ import java.util.function.Supplier;
 import org.littletonrobotics.junction.Logger;
 
 import com.ctre.phoenix6.SignalLogger;
-import com.ctre.phoenix6.Utils;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.configs.TalonFXConfigurator;
 import com.ctre.phoenix6.hardware.CANcoder;
@@ -32,7 +31,6 @@ import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.math.numbers.N1;
 import edu.wpi.first.math.numbers.N3;
-import edu.wpi.first.math.system.plant.DCMotor;
 import edu.wpi.first.units.measure.AngularVelocity;
 import edu.wpi.first.units.measure.LinearVelocity;
 
@@ -40,20 +38,15 @@ import static edu.wpi.first.units.Units.MetersPerSecond;
 import static edu.wpi.first.units.Units.Radians;
 import static edu.wpi.first.units.Units.RadiansPerSecond;
 import static edu.wpi.first.units.Units.Second;
-import static edu.wpi.first.units.Units.Seconds;
 import static edu.wpi.first.units.Units.Volts;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.DriverStation.Alliance;
 import edu.wpi.first.wpilibj.Notifier;
-import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.Subsystem;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 import frc.robot.RobotContainer;
-import frc.robot.constants.Constants;
-import static frc.robot.constants.Constants.BUMPER_WIDTH;
-import static frc.robot.constants.Constants.ROBOT_MASS;
 import static frc.robot.constants.DriveConstants.JOYSTICK_INPUT_GAIN;
 import static frc.robot.constants.DriveConstants.JOYSTICK_INPUT_ROT_GAIN;
 import static frc.robot.constants.DriveConstants.MAX_ANGULAR_SPEED;
@@ -68,7 +61,6 @@ import frc.robot.util.FieldConstants;
 import frc.robot.util.PoseUtils;
 import frc.robot.util.TunerConstants;
 import frc.robot.util.TunerConstants.TunerSwerveDrivetrain;
-import frc.robot.util.sim.MapleSimSwerveDrivetrain;
 
 public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Subsystem {
 
@@ -225,17 +217,13 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 			odometryUpdateFrequency,
 			odometryStandardDeviation,
 			visionStandardDeviation,
-			Constants.CURRENT_MODE == Constants.Mode.SIM ? MapleSimSwerveDrivetrain.regulateModuleConstantsForSimulation(modules) : modules
+			modules
 		);
 
 		thetaController = new PIDController(ROTATION_kP, ROTATION_kI, ROTATION_kD);
 		thetaController.setTolerance(ROTATION_TOLERANCE.in(Radians));
 		thetaController.enableContinuousInput(-Math.PI, Math.PI);
 		wrappedOdometryHeading = Rotation2d.fromRotations(0);
-
-		if (Utils.isSimulation()) {
-			startSimThread();
-		}
 
 		try {
 			config = RobotConfig.fromGUISettings();
@@ -479,13 +467,8 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 	}
 
 	public Pose2d computeRobotPose() {
-		if (Utils.isSimulation() && mapleSimSwerveDrivetrain != null) {
-			Pose2d pose = mapleSimSwerveDrivetrain.mapleSimDrive.getSimulatedDriveTrainPose();
-			return clampPoseToFieldBoundaries(pose);
-		} else {
 			Pose2d pose = this.getState().Pose;
 			return clampPoseToFieldBoundaries(pose);
-		}
 	}
 
 	public void zeroGyro() {
@@ -612,39 +595,5 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 		// 	"Drive/SimulationPose",
 		// 	mapleSimSwerveDrivetrain.mapleSimDrive.getSimulatedDriveTrainPose());
 		// }
-	}
-
-	public MapleSimSwerveDrivetrain mapleSimSwerveDrivetrain = null;
-
-	@SuppressWarnings("unchecked")
-	private void startSimThread() {
-		mapleSimSwerveDrivetrain =
-			new MapleSimSwerveDrivetrain(
-				Seconds.of(kSimLoopPeriod),
-				ROBOT_MASS, // robot weight
-				BUMPER_WIDTH, // bumper length
-				BUMPER_WIDTH, // bumper width
-				DCMotor.getKrakenX60Foc(1), // drive motor type
-				DCMotor.getKrakenX60Foc(1), // steer motor type
-				1.2, // wheel COF
-				getModuleLocations(),
-				getPigeon2(),
-				getModules(),
-				TunerConstants.FrontLeft,
-				TunerConstants.FrontRight,
-				TunerConstants.BackLeft,
-				TunerConstants.BackRight);
-		/* Run simulation at a faster rate so PID gains behave more reasonably */
-		m_simNotifier = new Notifier(mapleSimSwerveDrivetrain::update);
-		m_simNotifier.startPeriodic(kSimLoopPeriod);
-	}
-
-	@Override
-	public void resetPose(Pose2d pose) {
-		if (this.mapleSimSwerveDrivetrain != null) {
-		mapleSimSwerveDrivetrain.mapleSimDrive.setSimulationWorldPose(pose);
-		Timer.delay(0.1); // wait for simulation to update
-		}
-		super.resetPose(pose);
 	}
 }

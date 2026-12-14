@@ -338,4 +338,8 @@ public class TunerConstants {
             );
         }
     }
+
+    public static Distance getWheelRadius(){
+        return kWheelRadius;
+    }
 }

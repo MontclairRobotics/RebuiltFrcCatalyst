@@ -4,7 +4,9 @@
 
 package frc.robot;
 
+import static edu.wpi.first.units.Units.Inches;
 import static edu.wpi.first.units.Units.KilogramSquareMeters;
+import static edu.wpi.first.units.Units.Kilograms;
 import static edu.wpi.first.units.Units.Meters;
 import static edu.wpi.first.units.Units.MetersPerSecond;
 import static edu.wpi.first.units.Units.Volts;
@@ -21,8 +23,13 @@ import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.system.plant.DCMotor;
 import edu.wpi.first.wpilibj2.command.button.CommandPS5Controller;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
+import frc.lib.catalyst.physics.PhysicsAnalysis;
+import frc.lib.catalyst.physics.PhysicsCore;
+import frc.lib.catalyst.physics.model.RobotModel;
 import frc.lib.catalyst.sim.SimDashboard;
 import frc.lib.catalyst.subsystems.swerve.SwerveSubsystem;
+import frc.lib.catalyst.subsystems.vision.SimCameraSource;
+import frc.lib.catalyst.subsystems.vision.VisionConfig;
 import frc.lib.catalyst.util.SimGamePieces;
 import frc.robot.constants.DriveConstants;
 import frc.robot.subsystems.Intake;
@@ -46,8 +53,10 @@ public class RobotContainer {
 	public static SwerveSubsystem drivetrain;
 	public static Intake intake;
 	public static Shooter shooter;
+	public static VisionConfig cfg;
 
 	public static ShooterCoordinator shooterCoordinator;
+	public static PhysicsCore physics;
 
 	private final SimGamePieces fuel = new SimGamePieces("Fuel");
 
@@ -115,12 +124,37 @@ public class RobotContainer {
 
 		shooter = new Shooter();
 
+		cfg = VisionConfig.builder()
+			.driveSubsystem(drivetrain)
+			.addCamera(SimCameraSource.builder("SimFront")
+					.truePose(() -> simSwerve.getSimulatedDriveTrainPose())
+					.translationStdDevMeters(0.03)
+					.latencySeconds(0.03)
+					.build())
+			.build();
+
 		shooterCoordinator = new ShooterCoordinator(
 			operatorWantsToFireTrigger,
 			operatorWantsToTrackHubTrigger,
 			operatorWantsToTrackFerryPointTrigger,
 			() -> shouldShootAuto
 		);
+
+		physics = PhysicsCore.builder()
+			.robotModel(RobotModel.builder()
+				.massKg(ROBOT_MASS.in(Kilograms))
+				.footprintMeters(BUMPER_WIDTH.in(Meters), BUMPER_WIDTH.in(Meters))
+				.wheelRadiusInches(TunerConstants.getWheelRadius().in(Inches))
+				.centerOfMassHeightMeters(0.25) //dummy variable, find later
+				.build())
+			.kinematics(drivetrain.getDrivetrain().getKinematics())
+			.poseSource(() -> drivetrain.getPose())
+			.chassisSpeedsSource(() -> drivetrain.getChassisSpeeds())
+			.moduleStatesSource(() -> drivetrain.getModuleStates())
+			//.accelerationSource(() -> new Translation2d(5, 5))
+			//.yawRateSource(() -> Units.degreesToRadians(5))
+			.releaseDelaySeconds(0) //dummy variable, find later
+			.build();
 
 		dash
 			.add(shooter.getFlywheel())
@@ -147,6 +181,7 @@ public class RobotContainer {
 	  drivetrain.setSimPose(simSwerve.getSimulatedDriveTrainPose());
 
 		dash.update();
+		physics.update();
 
     // 3. Stream game pieces for AdvantageScope.
     fuel.clear();
