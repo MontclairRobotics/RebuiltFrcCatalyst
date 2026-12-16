@@ -27,7 +27,12 @@ import frc.robot.subsystems.ShooterCoordinator.ShooterGoal;
 import frc.robot.subsystems.shooter.aiming.Aiming;
 import frc.robot.subsystems.shooter.aiming.Aiming.TargetLocation;
 
-public class Shooter {
+public class Shooter /* extends SubsystemBase*/ { // TODO this might be intentional, but probably should uncomment this code.
+                                                  // right now it's not "officially" a subsystem, which might cause problems.
+                                                  // For example, the "periodic" method doesn't run!
+                                                  // You also can't use it for command requirements, which make it easier
+                                                  // to avoid multiple commands "colliding" / running at once on the same hardware
+                                                  // see https://docs.wpilib.org/en/stable/docs/software/commandbased/subsystems.html#subsystems
   private static final FlywheelMechanism flywheel = new FlywheelMechanism(
     FlywheelMechanism.Config.builder()
       .name("Flywheel")

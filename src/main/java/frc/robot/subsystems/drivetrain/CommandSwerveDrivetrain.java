@@ -43,6 +43,7 @@ import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.DriverStation.Alliance;
 import edu.wpi.first.wpilibj.Notifier;
 import edu.wpi.first.wpilibj2.command.Command;
+import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.Subsystem;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
@@ -236,6 +237,17 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 		loopsPerLog = 5;
 
 		currentConfigurationMode = ConfigurationMode.NORMAL;
+
+
+		/* This line tells the Command Scheduler, which calls periodic() methods and figures out when Commands
+		   should run, that your subsystem exists. While the interface enforces the typing, it never actually gets
+		   "updated" every frame. Commands may work, but periodic() and simulationPeriodic definitely wont.
+
+		   If you use the SubsystemBase class it automatically registers itself in the super constructor.
+		   An interface can't.
+		*/
+		CommandScheduler.getInstance().registerSubsystem(this);
+
 	}
 
 	private void configureAutoBuilder() {

@@ -12,7 +12,12 @@ import frc.lib.catalyst.mechanisms.RotationalMechanism;
 import frc.robot.constants.PivotConstants;
 import frc.robot.constants.RollersConstants;
 
-public class Intake {
+public class Intake /* extends SubsystemBase*/ { // TODO this might be intentional, but probably should uncomment this code.
+                                                  // right now it's not "officially" a subsystem, which might cause problems.
+                                                  // For example, the "periodic" method doesn't run!
+                                                  // You also can't use it for command requirements, which make it easier
+                                                  // to avoid multiple commands "colliding" / running at once on the same hardware
+                                                  // see https://docs.wpilib.org/en/stable/docs/software/commandbased/subsystems.html#subsystems
 
     private static final RollerMechanism rollers = new RollerMechanism(RollerMechanism.Config.builder()
     .name("Rollers")

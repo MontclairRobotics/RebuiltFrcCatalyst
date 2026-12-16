@@ -23,7 +23,6 @@ import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.system.plant.DCMotor;
 import edu.wpi.first.wpilibj2.command.button.CommandPS5Controller;
 import edu.wpi.first.wpilibj2.command.button.Trigger;
-import frc.lib.catalyst.physics.PhysicsAnalysis;
 import frc.lib.catalyst.physics.PhysicsCore;
 import frc.lib.catalyst.physics.model.RobotModel;
 import frc.lib.catalyst.sim.SimDashboard;

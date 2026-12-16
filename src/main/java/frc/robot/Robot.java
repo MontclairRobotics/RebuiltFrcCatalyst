@@ -187,6 +187,11 @@ public class Robot extends LoggedRobot {
 		Logger.recordOutput("Zero Pose/2", new Pose3d());
 		Logger.recordOutput("Zero Pose/3", new Pose3d());
 		Logger.recordOutput("Zero Pose/4", new Pose3d());
+
+		/* RobotContainer is just a class we on 555 use for organizational purposes.
+		 The simulationPeriodic method, unlike the one in subsystems or this class, is never actually
+		 called unless you call it. I've done so here.*/
+		robotContainer.simulationPeriodic();
 		// RobotContainer.fuelSim.updateSim();
 		// RobotContainer.drivetrain.mapleSimSwerveDrivetrain.update();
 		// robotContainer.displaySimFieldToAdvantageScope();
